@@ -1,1 +1,871 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Práctica 13. El laboratorio de prompts</title>
+  <style>
+    :root {
+      --bg-page: #f2f4f7;
+      --bg-paper: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #4b5563;
+      --accent: #1e3a5f;
+      --accent-soft: #eef2f6;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.5;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+    }
+
+    /* Barra superior fija para exportar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .toolbar-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .btn-print {
+      background-color: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #162c49;
+    }
+
+    /* Contenedor tipo hoja A4 */
+    .document {
+      max-width: 210mm;
+      margin: 24px auto 48px auto;
+      background-color: var(--bg-paper);
+      padding: 20mm 18mm;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      border-radius: 2px;
+    }
+
+    /* Portada / cabecera sencilla */
+    .doc-header {
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+    }
+
+    .doc-header h1 {
+      margin: 0 0 6px 0;
+      font-size: 20pt;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    .doc-header p {
+      margin: 0;
+      font-size: 10pt;
+      color: var(--text-muted);
+    }
+
+    /* Títulos de apartados principales */
+    h2.section-title {
+      font-size: 13pt;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+      margin: 26px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    h3 {
+      font-size: 11pt;
+      color: var(--text-main);
+      margin: 16px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    h4 {
+      font-size: 10.5pt;
+      color: var(--accent);
+      margin: 12px 0 4px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 8px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    /* Bloque para prompts */
+    .prompt-box {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 10px 14px;
+      margin: 8px 0 14px 0;
+      font-size: 9.8pt;
+      break-inside: avoid;
+    }
+
+    .prompt-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Contenedor de PDFs integrados */
+    .annex {
+      margin: 12px 0 20px 0;
+      border-left: 3px solid var(--accent);
+      background-color: #fcfdfe;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .annex-header {
+      font-size: 9pt;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .annex-meta {
+      font-size: 9pt;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
+
+    /* Citas / reseñas / circular */
+    .quote-block {
+      background-color: #f8fafc;
+      border-left: 3px solid #94a3b8;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-size: 9.5pt;
+      color: #334155;
+      break-inside: avoid;
+    }
+
+    .quote-author {
+      display: block;
+      margin-top: 4px;
+      font-size: 9pt;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Tablas */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px 0;
+      font-size: 8.8pt;
+      line-height: 1.38;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #f9fafb;
+    }
+
+    tbody tr.total-row td {
+      background-color: var(--accent-soft);
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .note {
+      font-size: 9.5pt;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 6px;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    /* Configuración para imprimir / exportar a PDF */
+    @page {
+      size: A4;
+      margin: 15mm 14mm;
+    }
+
+    @media print {
+      body {
+        background-color: #ffffff;
+        font-size: 9.5pt;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .document {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+        box-shadow: none;
+      }
+
+      .annex {
+        background-color: #ffffff;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <span class="toolbar-title">Práctica 13. El laboratorio de prompts — Documento unificado</span>
+    <button class="btn-print" onclick="window.print()">Guardar / Imprimir como PDF</button>
+  </div>
+
+  <main class="document">
+
+    <header class="doc-header">
+      <h1>Práctica 13. El laboratorio de prompts</h1>
+      <p>Documento completo con los archivos integrados: Ej1.pdf, Ej2.pdf, Organización de Excursión.pdf y Ej3.pdf.</p>
+    </header>
+
+    <!-- APARTADO 1 -->
+    <section>
+      <h2 class="section-title">1. Prompt débil. Un prompt de una sola línea. Ejecutadlo en un asistente en la nube (ChatGPT, Gemini, Claude, Copilot o Perplexity) y guardad la respuesta. (Se ha utilizado Gemmi Neon)</h2>
+
+      <div class="prompt-box">
+        <p><strong>Prompt utilizado:</strong><br>
+        Organizar una excursión de un día para un grupo de 25 alumnos</p>
+      </div>
+
+      <p><strong>Respuesta:</strong></p>
+
+      <div class="annex">
+        <div class="annex-header">Documento integrado: Ej1.pdf — Excursión escolar 25 alumnos</div>
+        <div class="annex-meta">Conversación original: https://gemini.google.com/app/6df1b27974cfa17e</div>
+
+        <p><strong>User prompt:</strong> Organizar una excursión de un día para un grupo de 25 alumnos</p>
+        <p><strong>Response:</strong> Para organizar una excursión de un día con 25 alumnos partiendo desde Pinto, conviene elegir primero el destino según la edad del grupo y el enfoque educativo, y después ajustar la logística de transporte, acompañamiento y horarios. A continuación encontrarás cinco propuestas destacadas en el entorno, seguidas de un cronograma tipo y una lista de aspectos clave de organización.</p>
+
+        <h3>1. Propuestas de destinos según la temática</h3>
+
+        <h4>Prehistoria y talleres participativos (sin salir de Pinto)</h4>
+        <p>Arqueopinto es una alternativa excelente si buscas minimizar costes y tiempos de desplazamiento, ya que es un centro divulgativo especializado en prehistoria y arqueología muy enfocado a visitas escolares. Según comentan docentes y familias en sus reseñas, los monitores logran mantener la atención de los estudiantes adaptando las explicaciones tanto a Infantil como a Primaria.</p>
+        <ul>
+          <li><strong>Actividades prácticas:</strong> Combina recorridos guiados con talleres dinámicos, como el de pinturas rupestres.</li>
+          <li><strong>Horarios escolares:</strong> Abre de lunes a viernes en horario de mañana y primera hora de la tarde (8:30 a 15:30), lo que encaja muy bien con la jornada lectiva.</li>
+          <li><strong>Ventaja logística:</strong> Al estar en Pinto, permite reducir o incluso prescindir del alquiler de autobús si el centro se encuentra cerca.</li>
+        </ul>
+
+        <div class="quote-block">
+          «Hemos estado de excursión en Arqueopinto con mis alumnos de 4 años para aprender sobre la Prehistoria y la experiencia no ha podido ser mejor. Quiero destacar especialmente el trabajo de Raúl, el monitor que nos atendió. Lo hizo de maravilla: supo adaptar perfectamente todas las explicaciones a niños tan pequeños, manteniendo su atención en todo momento. Fue súper paciente, cercano y cariñoso con ellos. ¡Un profesional de diez que hizo que los peques disfrutaran y aprendieran muchísimo! Totalmente recomendable.»
+          <span class="quote-author">Mada Mada — 5/5</span>
+        </div>
+
+        <div class="quote-block">
+          «Otro año más hemos ido con nuestros alumnos a Arqueopinto y muy muy RECOMENDABLE. La experiencia como siempre, EXCELENTE, y esta vez hemos disfrutado de una monitora llamada Alba que además de haber estado todo muy adaptado al nivel de Infantil, ha sido muy dinámica y divertida. ¡Volveremos de nuevo para otro curso!»
+          <span class="quote-author">Sonia Pelaez — 5/5</span>
+        </div>
+
+        <h4>Historia, arte y paseos al aire libre</h4>
+        <p>El Palacio Real de Aranjuez resulta ideal para grupos de Primaria avanzada o Secundaria que estén estudiando historia moderna o patrimonio. Los visitantes destacan la combinación entre la riqueza artística de sus salones interiores y la amplitud de sus jardines históricos, perfectos para alternar la visita cultural con tiempo de esparcimiento en Aranjuez.</p>
+        <ul>
+          <li><strong>Interés patrimonial:</strong> Permite recorrer estancias emblemáticas como el salón del trono, el salón de baile o la Sala de Porcelana.</li>
+          <li><strong>Planificación de días:</strong> Permanece cerrado los lunes; de martes a domingo abre de 10:00 a 18:00.</li>
+          <li><strong>Ritmo de la jornada:</strong> Facilita dividir a los 25 alumnos en dos subgrupos si se contrata visita guiada para evitar aglomeraciones en las salas.</li>
+        </ul>
+
+        <h4>Ciencia y biodiversidad</h4>
+        <p>El Museo Nacional de Ciencias Naturales, en Madrid, es un clásico educativo para trabajar paleontología, evolución y conservación ambiental con alumnos de cualquier etapa. Las opiniones resaltan lo llamativas que resultan sus colecciones de fósiles, esqueletos de dinosaurios y el gran esqueleto de ballena, además de su enfoque divulgativo.</p>
+        <ul>
+          <li><strong>Distribución del recorrido:</strong> Se divide en dos edificios diferenciados (biodiversidad/zoología por un lado y geología/dinosaurios por otro), por lo que conviene calcular al menos tres horas para verlo sin prisas.</li>
+          <li><strong>Horario lectivo:</strong> Cierra los lunes y abre de martes a viernes de 10:00 a 17:00.</li>
+          <li><strong>Afluencia:</strong> Algunos visitantes señalan que en horas punta puede haber bastante gente, por lo que es imprescindible reservar pase de grupo y llegar a primera hora.</li>
+        </ul>
+
+        <h4>Naturaleza y fauna</h4>
+        <p>Faunia ofrece una jornada al aire libre centrada en distintos ecosistemas, desde zonas polares hasta ambientes selváticos, lo que suele entusiasmar especialmente a Infantil y Primaria. Los usuarios valoran el buen cuidado de los animales y las zonas de interacción, aunque algunos advierten que ciertas instalaciones y exhibiciones podrían beneficiarse de una renovación.</p>
+        <ul>
+          <li><strong>Enfoque didáctico:</strong> Permite observar numerosas especies en hábitats tematizados en un mismo recinto en Madrid.</li>
+          <li><strong>Calendario de apertura:</strong> Conviene revisar siempre las fechas, ya que fuera de temporada alta cierra de lunes a miércoles (abriendo jueves y viernes de 11:00 a 17:00).</li>
+          <li><strong>Recorrido amplio:</strong> Es recomendable llevar calzado cómodo y ropa adaptada a cambios de temperatura entre áreas cubiertas y exteriores.</li>
+        </ul>
+
+        <h4>Convivencia y fin de curso</h4>
+        <p>Si el objetivo principal es una excursión lúdica o de fin de curso, Parque Warner Madrid destaca por su cercanía a Pinto y su variedad de atracciones divididas en cinco áreas temáticas. Los comentarios resaltan la cuidada ambientación cinematográfica y el equilibrio entre zonas familiares para los más pequeños y montañas rusas intensas para adolescentes.</p>
+        <ul>
+          <li><strong>Adaptación por edades:</strong> Cuenta con áreas pensadas para público infantil (Cartoon Village) y zonas de mayor adrenalina para ESO y Bachillerato.</li>
+          <li><strong>Calendario estacional:</strong> En meses de invierno solo abre fines de semana (12:00 a 21:00), por lo que para salidas entre semana debe programarse en primavera o final de curso.</li>
+          <li><strong>Gestión de tiempos:</strong> Los visitantes mencionan que las colas pueden alargarse en días concurridos; organizar grupos pequeños con puntos de encuentro fijos ayuda a aprovechar mejor el día.</li>
+        </ul>
+
+        <h3>2. Cronograma tipo para una excursión de un día</h3>
+        <ul>
+          <li><strong>08:45–09:00:</strong> Recepción de los 25 alumnos en el centro, paso de lista, reparto de acreditaciones o gorras identificativas y subida al vehículo.</li>
+          <li><strong>09:00–09:45:</strong> Traslado al destino elegido.</li>
+          <li><strong>09:45–10:15:</strong> Llegada, acceso al recinto, paso por los aseos y pequeño almuerzo de media mañana.</li>
+          <li><strong>10:15–13:00:</strong> Visita guiada, recorrido principal o talleres didácticos (con un descanso breve hacia las 11:30).</li>
+          <li><strong>13:00–14:30:</strong> Comida en zona habilitada o pícnic y tiempo libre supervisado.</li>
+          <li><strong>14:30–16:00:</strong> Actividad de tarde (segundo bloque del recorrido, gincana educativa o paseo por jardines).</li>
+          <li><strong>16:00–16:45:</strong> Recogida, recuento del grupo y regreso al punto de origen.</li>
+        </ul>
+
+        <h3>3. Lista de control logística para 25 alumnos</h3>
+        <ul>
+          <li><strong>Ratio de acompañantes:</strong> Para un grupo de 25 estudiantes lo recomendable es ir con 2 o 3 docentes/monitores (en Educación Infantil conviene ampliar a 3 o 4 adultos para cubrir imprevistos y acompañamientos al baño).</li>
+          <li><strong>Transporte ajustado:</strong> Sumando acompañantes necesitaréis unas 27-29 plazas. Solicitar un minibús de 30-35 plazas suele abaratar el presupuesto frente a un autocar convencional de 55 plazas.</li>
+          <li><strong>Reservas escolares:</strong> Contacta con el destino al menos con 3-4 semanas de antelación para confirmar tarifas reducidas de grupo escolar, gratuidad de profesores y disponibilidad de monitores propios.</li>
+          <li><strong>Documentación y seguridad:</strong> Recoge con antelación las autorizaciones firmadas, lleva una copia del listado de teléfonos de emergencia, el registro de alergias o intolerancias alimentarias, tarjetas sanitarias y un botiquín básico.</li>
+          <li><strong>Indicaciones para las familias:</strong> Envía una circular una semana antes detallando la hora exacta de salida y llegada, la ropa y calzado recomendados, si deben llevar comida y agua en mochila ligera y las normas sobre dispositivos móviles.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- APARTADO 2 -->
+    <section class="page-break">
+      <h2 class="section-title">2. Prompt estructurado. Reescribidlo con R-T-F, C-O-T o P-A-S, con datos reales vuestros, un formato concreto y al menos dos restricciones, una de ellas la que indica vuestra tarjeta. (Se ha utilizado Gemmi Neon)</h2>
+
+      <div class="prompt-box">
+        <p><strong>Prompt estilo R-T-F utilizado:</strong></p>
+        <p><strong>ROL:</strong><br>
+        Actúa como un coordinador de actividades extraescolares y experto en logística educativa y movilidad urbana.</p>
+        <p><strong>TAREA:</strong><br>
+        Diseña el itinerario completo de una excursión de un día para un grupo de 25 alumnos de curso 2.º de ESO y edades de 13-14 años, acompañados por 2 profesores, con salida y regreso en "IES Calderón de la Barca, Pinto" el día 15 de mayo. El destino debe encajar con los contenidos de Musica dentro de nuestra provincia/comunidad.</p>
+        <p><strong>FORMATO:</strong><br>
+        Entrega la respuesta organizada en tres secciones:<br>
+        1. Tabla cronológica con estas columnas: Tramo horario | Actividad o parada | Transporte y trayecto | Coste por alumno | Plan B por lluvia.<br>
+        2. Lista de verificación máximo 6 puntos con reservas, permisos y documentación previa.<br>
+        3. Borrador de circular para las familias máximo 120 palabras en tono claro y cercano.</p>
+        <p><strong>RESTRICCIONES:</strong><br>
+        1. Salida y vuelta obligatorias desde el centro en transporte público<br>
+        2. Presupuesto máximo: el coste total no puede superar los 15 € por alumno, incluyendo billetes de transporte y entradas con tarifa escolar.<br>
+        3. Horario y seguridad: la excursión debe desarrollarse íntegramente entre las hora de 08:30 y las 15:00, con una parada de 45 minutos para almorzar en una zona con aseos y alternativa cubierta en caso de lluvia.</p>
+      </div>
+
+      <p><strong>Respuesta:</strong></p>
+
+      <div class="annex">
+        <div class="annex-header">Documento integrado: Ej2.pdf — Excursión musical escolar</div>
+        <div class="annex-meta">Conversación original: https://gemini.google.com/app/f7aedf07350682ab</div>
+
+        <h3>1. Itinerario cronológico de la excursión (15 de mayo)</h3>
+        <p><strong>Nota logística:</strong> el 15 de mayo es día lectivo en Pinto, pero festivo local (San Isidro) en Madrid capital; por ello se han seleccionado espacios culturales y educativos abiertos en esa fecha, con encaje directo en el currículo de Música de 2.º de ESO (ópera, acústica, zarzuela e instrumentos históricos).</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 13%;">Tramo horario</th>
+              <th style="width: 24%;">Actividad o parada</th>
+              <th style="width: 24%;">Transporte y trayecto</th>
+              <th style="width: 17%;">Coste por alumno</th>
+              <th style="width: 22%;">Plan B por lluvia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>08:30-08:45</td>
+              <td>Control de asistencia, reparto de fichas y salida desde el IES Calderón de la Barca.</td>
+              <td>A pie (4 min) hasta la parada P.º de las Artes - Pablo Gargallo + autobús 421 (trayecto urbano Pinto, 9 min) hasta Pza. Jaime Méric - Cristo + 3 min a pie.</td>
+              <td>0,51 € (Bono 10 viajes zona B2; 0,00 € con TTP gratuita 7-14 años)</td>
+              <td>Paraguas o chubasquero en los 4 min a pie y espera bajo la marquesina cubierta de la parada.</td>
+            </tr>
+            <tr>
+              <td>08:45-09:45</td>
+              <td>Traslado ferroviario a Madrid centro y llegada agrupada a la plaza de Isabel II.</td>
+              <td>Cercanías C-3 desde la Estación de Cercanías de Pinto hasta la Estación de Sol (7 paradas, ~29 min) + 8 min a pie por la calle del Arenal.</td>
+              <td>1,85 € (billete sencillo 3 zonas; 0,00 € con TTP 7-14 años)</td>
+              <td>Trayecto en tren a cubierto; si llueve fuerte al llegar, desplazamiento de 1 parada en Metro L2 (Sol → Ópera) con Metrobús (+0,73 €).</td>
+            </tr>
+            <tr>
+              <td>09:45-11:15</td>
+              <td>Control de acceso y visita educativa al Teatro Real (10:00-11:15): arquitectura acústica, foso de orquesta, caja escénica y producción operística.</td>
+              <td>Sin desplazamiento (interior del teatro; uso de aseos al finalizar).</td>
+              <td>9,00 € (tarifa reducida &lt;26 años para visita con audioguía / escolar)</td>
+              <td>Actividad 100% a cubierto; consigna interior disponible para paraguas y mochilas.</td>
+            </tr>
+            <tr>
+              <td>11:15-11:45</td>
+              <td>Paseo musical comentado por el centro histórico con parada explicativa ante la fachada del Teatro de la Zarzuela (género lírico español del s. XIX).</td>
+              <td>A pie (1,7 km, ~23 min) por la Carrera de San Jerónimo hasta el Paseo del Prado.</td>
+              <td>0,00 €</td>
+              <td>Metro L2 (Ópera → Banco de España, 3 paradas, ~21 min en total; +0,73 € con Metrobús 10 viajes) y explicación breve a cubierto en el acceso del museo.</td>
+            </tr>
+            <tr>
+              <td>11:45-12:45</td>
+              <td>Itinerario didáctico «La música y los instrumentos en el arte» en el Museo Nacional del Prado: identificación de instrumentos medievales, renacentistas y barrocos en <em>El jardín de las delicias</em> (El Bosco) y <em>El sentido del oído</em> (Rubens y Brueghel).</td>
+              <td>Sin desplazamiento (interior del museo; paso por aseos antes de la salida).</td>
+              <td>0,00 € (entrada gratuita para menores de 18 años y docentes)</td>
+              <td>Actividad 100% a cubierto; depósito de mochilas en la consigna de grupos escolares.</td>
+            </tr>
+            <tr>
+              <td>12:45-13:30 (45 min)</td>
+              <td>Almuerzo (45 min) con comida traída de casa en el Parque de El Retiro (acceso Puerta de Felipe IV, zona de bancos y sombra con aseos públicos en el parque y cabina municipal en P.º del Prado, 10).</td>
+              <td>A pie (5 min desde el Museo Nacional del Prado).</td>
+              <td>0,00 € (almuerzo de casa)</td>
+              <td>Almuerzo bajo la amplia plaza cubierta de CaixaForum Madrid (a 4 min a pie, con aseos gratuitos en su interior) o en la zona cubierta con aseos de la Estación de Madrid Puerta de Atocha - Almudena Grandes.</td>
+            </tr>
+            <tr>
+              <td>13:30-13:55</td>
+              <td>Recuento del grupo, desplazamiento a la estación de regreso y acceso a andenes.</td>
+              <td>A pie (~12-14 min por el Paseo del Prado) hasta la Estación de Madrid Puerta de Atocha - Almudena Grandes (Cercanías).</td>
+              <td>0,00 €</td>
+              <td>Si el almuerzo se realiza en CaixaForum (5 min a pie con paraguas) o en la propia estación de Atocha (sin recorrido exterior).</td>
+            </tr>
+            <tr>
+              <td>13:55-14:55</td>
+              <td>Regreso en transporte público al IES Calderón de la Barca, recuento final y salida del alumnado antes de las 15:00.</td>
+              <td>Cercanías C-3 (Atocha → Pinto, 6 paradas, ~23 min) + 3 min a pie + autobús urbano 1B Circular Pinto (Pza. Jaime Méric - Cristo → Hispanidad - P.º de las Artes, ~12 min) + 4 min a pie (~49 min total).</td>
+              <td>2,36 € (1,85 € Cercanías + 0,51 € Bono 10 viajes urbano; 0,00 € con TTP 7-14 años)</td>
+              <td>Espera bajo la marquesina cubierta en Pza. Jaime Méric - Cristo; colchón de 10 min ante posibles incidencias de la C-3 con aviso inmediato a familias por la plataforma del centro.</td>
+            </tr>
+            <tr class="total-row">
+              <td>TOTAL</td>
+              <td>Jornada completa (08:30-14:55)</td>
+              <td>100% transporte público (ida y vuelta desde el centro)</td>
+              <td>13,72 € (máx. 14,45 € con Metro en lluvia; 9,00 € con TTP 7-14 años)</td>
+              <td>Presupuesto siempre ≤ 15,00 €/alumno</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2. Lista de verificación previa (reservas, permisos y documentación)</h3>
+        <ol>
+          <li><strong>Aprobación del centro y verificación de festivo (15 de mayo):</strong> Contar con el visto bueno de Dirección/Consejo Escolar y confirmar los horarios especiales de apertura por San Isidro (festivo local en Madrid capital) en el Teatro Real y el Museo Nacional del Prado.</li>
+          <li><strong>Reservas escolares anticipadas (4-6 semanas antes):</strong> Gestionar la reserva para 25 alumnos y 2 docentes en el Teatro Real (tarifa reducida &lt;26 años) y el pase de grupo escolar gratuito en el Museo Nacional del Prado (incluyendo solicitud de consigna).</li>
+          <li><strong>Autorizaciones familiares y datos sanitarios:</strong> Recoger las autorizaciones firmadas (incluyendo movilidad en transporte público), copia de la tarjeta sanitaria, teléfono de emergencia familiar y registro actualizado de alergias o medicación.</li>
+          <li><strong>Censo y compra de títulos de transporte:</strong> Comprobar 10 días antes qué alumnos poseen la Tarjeta Transporte Público gratuita (7-14 años) y adquirir de forma centralizada las Tarjetas Multi con Bonos de 10 viajes (urbano zona B2 y Metrobús para Plan B) y los billetes de Cercanías C-3 para el resto.</li>
+          <li><strong>Carpeta de viaje y acreditación docente:</strong> Llevar listado nominal con teléfonos de contacto, carné oficial de personal docente en activo (requerido para gratuidad en museos), copia del seguro escolar/responsabilidad civil del centro y botiquín básico.</li>
+          <li><strong>Material didáctico y protocolo de seguridad urbana:</strong> Imprimir la guía de observación musical, verificar horarios de la C-3 la víspera, fijar puntos de encuentro visibles en Sol y Atocha y asignar posición de los 2 docentes (uno abriendo y otro cerrando el grupo).</li>
+        </ol>
+
+        <h3>3. Borrador de circular para las familias</h3>
+        <div class="quote-block">
+          <p>Estimadas familias de 2.º de ESO:</p>
+          <p>El 15 de mayo realizaremos una excursión de Música a Madrid para visitar el Teatro Real y el Museo Nacional del Prado, descubriendo la ópera y los instrumentos musicales.</p>
+          <p>Saldremos del instituto a las 08:30 y regresaremos antes de las 15:00 en transporte público (autobús y Cercanías). El coste máximo es de 13,72 € por alumno (9 € con Tarjeta Transporte Público gratuita de 7 a 14 años).</p>
+          <p>Cada estudiante traerá almuerzo, agua, calzado cómodo y paraguas o chubasquero; contamos con espacios cubiertos y aseos. Rogamos entregar la autorización firmada y el importe antes del 5 de mayo.</p>
+          <p>Un cordial saludo, Departamento de Música.</p>
+        </div>
+
+        <p class="note">Para preparar la visita previamente en clase con el alumnado, resulta muy útil mostrar «Conoce el Teatro Real por dentro», ya que ofrece un adelanto visual del escenario, las salas de ensayo y los espacios técnicos que recorrerán durante la excursión.</p>
+      </div>
+    </section>
+
+    <!-- APARTADO 3 -->
+    <section class="page-break">
+      <h2 class="section-title">3. Meta-prompt. Pedid al asistente que os haga preguntas y escriba él el mejor prompt. Contestad y ejecutad solo el prompt que os proponga.</h2>
+
+      <p><strong>Prompt dado:</strong></p>
+
+      <div class="annex">
+        <div class="annex-header">Documento integrado: Organización de Excursión.pdf</div>
+        <div class="annex-meta">Conversación original: https://gemini.google.com/app/05fc72b3f5123c97</div>
+
+        <p><strong>User prompt:</strong> Quiero que me ayudes a organizar una excursión de un día para un grupo de 25 alumnos. Antes de nada, hazme todas las preguntas que necesites (como máximo 8). Después, cuando te conteste, escribe tú el mejor prompt posible para conseguirlo. Solo el prompt</p>
+        <p><strong>Response:</strong> Para redactar un prompt realmente preciso y útil para tu excursión de 25 alumnos, necesito conocer primero cinco datos clave. Respóndeme con lo que tengas claro (puedes dejar abierto lo que aún no esté decidido) y, en cuanto me contestes, te entregaré únicamente el prompt final listo para usar.</p>
+
+        <div class="prompt-box">
+          <p><strong>Respuestas del cuestionario:</strong></p>
+          <ul>
+            <li><strong>Q:</strong> ¿Qué edad o etapa educativa tienen los 25 alumnos? — <strong>A:</strong> Secundaria / ESO (12 a 16 años)</li>
+            <li><strong>Q:</strong> ¿Cuál es la temática u objetivo principal de la excursión? — <strong>A:</strong> Historia, museos y patrimonio</li>
+            <li><strong>Q:</strong> ¿Qué presupuesto por alumno y tipo de transporte prevéis? — <strong>A:</strong> Ajustado (menos de 15 € por alumno/transporte público o a pie)</li>
+            <li><strong>Q:</strong> ¿Qué apartados quieres que te devuelva el prompt final? — <strong>A:</strong> Horario detallado de la jornada</li>
+            <li><strong>Q:</strong> Punto de salida, fecha u horario y necesidades especiales — <strong>A:</strong> salida y vuelta desde vuestro centro, en transporte público. Desde IES Calderon de la Barca, Pinto.</li>
+          </ul>
+        </div>
+
+        <p><strong>Response (Prompt generado):</strong></p>
+        <p>Actúa como un experto en organización de excursiones escolares y actividades complementarias para Educación Secundaria en la Comunidad de Madrid, con amplio conocimiento en logística de transporte público, gestión de grupos escolares en museos y diseño de rutas históricas y patrimoniales para adolescentes.</p>
+        <p>Quiero organizar una excursión cultural de un día para un grupo de 25 alumnos de ESO (entre 12 y 16 años) acompañados por sus docentes, centrada en historia, museos y patrimonio.</p>
+
+        <h4>Datos y restricciones obligatorias</h4>
+        <ul>
+          <li><strong>Punto de salida y regreso:</strong> IES Calderón de la Barca, Pinto (Madrid).</li>
+          <li><strong>Transporte:</strong> Exclusivamente en transporte público (Cercanías, autobús y/o Metro) y desplazamientos a pie. Ten en cuenta los tiempos reales de marcha desde el instituto hasta la estación o parada y los traslados en grupo.</li>
+          <li><strong>Presupuesto máximo:</strong> Menos de 15 € por alumno en total (incluyendo transporte y posibles entradas o visitas guiadas; prioriza tarifas escolares, entradas gratuitas para grupos educativos y espacios públicos patrimoniales, e indica qué coste cambiaría si los alumnos cuentan con Abono Transporte Joven).</li>
+          <li><strong>Perfil del grupo:</strong> 25 estudiantes de 12 a 16 años. El ritmo debe ser dinámico, atractivo para su edad y realista para mover a un grupo numeroso sin saturarlos.</li>
+        </ul>
+
+        <h4>Qué necesito que me entregues</h4>
+        <ol>
+          <li><strong>Propuesta de destino principal:</strong> Elige la mejor opción de destino histórico-patrimonial accesible en el día desde Pinto (por ejemplo, Madrid histórico/museos o Aranjuez) y justifica en 3 o 4 líneas por qué encaja mejor en logística, interés curricular y presupuesto.</li>
+          <li><strong>Horario detallado de la jornada:</strong> Elabora un cronograma completo desde la salida del IES Calderón de la Barca hasta la vuelta al mismo centro, presentado en una tabla cronológica con las siguientes columnas:
+            <ul>
+              <li>Tramo horario (inicio y fin).</li>
+              <li>Actividad o desplazamiento (especificando líneas de transporte público y recorridos a pie).</li>
+              <li>Lugar exacto.</li>
+              <li>Coste estimado por alumno.</li>
+              <li>Notas logísticas (márgenes de seguridad para mover a 25 alumnos, controles de acceso, pausas para aseos, almuerzo de media mañana y comida en zona apta para grupos, y necesidad de reserva previa).</li>
+            </ul>
+          </li>
+          <li><strong>Resumen de viabilidad:</strong> Añade al final un desglose breve del coste total estimado por alumno (verificando que se mantiene por debajo de 15 €) y una lista corta con las reservas o gestiones imprescindibles antes de la fecha de la salida.</li>
+        </ol>
+        <p>Sé concreto, realista con los tiempos de desplazamiento y evita propuestas genéricas o imposibles de cumplir con un grupo escolar de 25 alumnos.</p>
+      </div>
+
+      <p><strong>Prompt resultado:</strong></p>
+
+      <div class="annex">
+        <div class="annex-header">Documento integrado: Ej3.pdf — Excursión Escolar Madrid</div>
+        <div class="annex-meta">Conversación original: https://gemini.google.com/app/7ae2f47740474d57</div>
+
+        <h3>1. Propuesta de destino principal: Madrid histórico y patrimonial (MAN + Paisaje de la Luz + Madrid de los Austrias)</h3>
+        <p>Madrid centro es la opción más sólida desde Pinto porque la Línea C-3 de Cercanías conecta directamente con Atocha (22 min) y regresa sin transbordos desde Sol (26 min), evitando desplazamientos complejos en Metro con 25 adolescentes. A nivel curricular, el Museo Arqueológico Nacional (MAN) cubre de forma visual y dinámica los cuatro cursos de ESO (de la Prehistoria a la Edad Moderna), complementado por el eje Patrimonio Mundial del Paisaje de la Luz y el Madrid de los Austrias. Además, la gratuidad del MAN para grupos escolares y el uso de espacios patrimoniales públicos garantizan un coste muy inferior a 15 € por alumno (e incluso gratuito con Abono Transporte Joven).</p>
+
+        <h3>2. Horario detallado de la jornada</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 12%;">Tramo horario</th>
+              <th style="width: 24%;">Actividad o desplazamiento</th>
+              <th style="width: 20%;">Lugar exacto</th>
+              <th style="width: 16%;">Coste estimado por alumno</th>
+              <th style="width: 28%;">Notas logísticas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>08:30-08:45</td>
+              <td>Convocatoria, pase de lista y organización del grupo.</td>
+              <td>Entrada del IES Calderón de la Barca (Pinto).</td>
+              <td>0,00 €</td>
+              <td>Comprobar autorizaciones, tarjetas sanitarias y quién porta Abono Transporte Joven. Asignar parejas de control y normas básicas de marcha en vía pública.</td>
+            </tr>
+            <tr>
+              <td>08:45-09:05</td>
+              <td>Desplazamiento a pie en grupo hacia la estación (aprox. 1,3 km).</td>
+              <td>Recorrido urbano: IES Calderón de la Barca → Plaza de la Estación (Pinto).</td>
+              <td>0,00 €</td>
+              <td>Margen realista de 20 min para 25 alumnos, pasos de peatones y un ritmo compacto con un docente en cabeza y otro cerrando fila.</td>
+            </tr>
+            <tr>
+              <td>09:05-09:20</td>
+              <td>Compra de billetes, validación en tornos y espera en andén.</td>
+              <td>Estación de Cercanías Pinto (andén dirección Madrid / Chamartín).</td>
+              <td>2,60 € (ida 3 zonas) + 0,50 € tarjeta Renfe &amp; Tú si no dispone de ella. (0,00 € con Abono Joven)</td>
+              <td>15 min de colchón para expedición en máquinas autoventa sin prisas. Frecuencia habitual C-3 en esta franja: cada 15-20 min.</td>
+            </tr>
+            <tr>
+              <td>09:20-09:42</td>
+              <td>Trayecto en Cercanías Línea C-3 (sentido Chamartín).</td>
+              <td>Estación Pinto → Madrid-Atocha Cercanías.</td>
+              <td>Incluido en billete anterior.</td>
+              <td>Subir todos en el mismo coche (preferiblemente el primero o el último, con menor densidad de viajeros) para facilitar el control visual.</td>
+            </tr>
+            <tr>
+              <td>09:42-09:58</td>
+              <td>Transbordo interno en Atocha y trayecto de 1 parada en Cercanías Líneas C-2, C-7, C-8 o C-10 (3 min de viaje).</td>
+              <td>Madrid-Atocha Cercanías → Estación de Recoletos.</td>
+              <td>0,00 € (mismo billete sin salir de tornos).</td>
+              <td>Se reservan 13 min de margen para cambiar de andén con 25 alumnos con calma. Frecuencia combinada de líneas hacia Recoletos: cada 3-5 min.</td>
+            </tr>
+            <tr>
+              <td>09:58-10:15</td>
+              <td>Paseo a pie (350 m, 5 min) y almuerzo de media mañana.</td>
+              <td>Salida Paseo de Recoletos → Jardines de acceso del Museo Arqueológico Nacional (C/ de Serrano, 13).</td>
+              <td>0,00 € (almuerzo de casa).</td>
+              <td>Zona peatonal amplia y segura junto a la fachada del museo para tomar el bocadillo/fruta y beber agua antes de entrar (en salas no se permite comida ni bebida).</td>
+            </tr>
+            <tr>
+              <td>10:15-10:30</td>
+              <td>Control de acceso de grupos, consigna y aseos.</td>
+              <td>Vestíbulo y taquilla de grupos del MAN (C/ de Serrano, 13).</td>
+              <td>0,00 € (entrada gratuita escolar).</td>
+              <td>Reserva previa obligatoria en la web del MAN. Depósito obligatorio de mochilas en taquillas/consigna de grupos, pausa de aseos y división en 2 subgrupos (12 y 13 alumnos, 1 docente por subgrupo) para evitar congestión en salas.</td>
+            </tr>
+            <tr>
+              <td>10:30-12:15</td>
+              <td>Visita didáctica al Museo Arqueológico Nacional (MAN): itinerario curado (Prehistoria y Dama de Elche, Egipto, Hispania Romana, Al-Andalus y Tesoro de Guarrazar).</td>
+              <td>Salas de exposición permanente del MAN (plantas 0 y 1).</td>
+              <td>0,00 € (conducción docente con dossier) o aprox. 4,00 € (opcional: radioguías / mediador externo).</td>
+              <td>95 min efectivos de visita (ritmo ideal para 12-16 años sin saturación) + 10 min finales para recoger mochilas y usar los aseos del museo antes de salir.</td>
+            </tr>
+            <tr>
+              <td>12:15-12:35</td>
+              <td>Recorrido a pie por el Paisaje de la Luz (Patrimonio Mundial UNESCO) con parada explicativa de 5 min.</td>
+              <td>C/ de Serrano → Plaza de la Independencia (Puerta de Alcalá) → Parque de El Retiro.</td>
+              <td>0,00 €</td>
+              <td>Tramo llano de 750 m por aceras anchas. Breve explicación histórica sobre las reformas ilustradas de Carlos III frente a la Puerta de Alcalá.</td>
+            </tr>
+            <tr>
+              <td>12:35-13:45</td>
+              <td>Comida tipo picnic y tiempo de descanso supervisado.</td>
+              <td>Parque de El Retiro (entorno del Estanque Grande / pérgolas y praderas próximas al Palacio de Cristal).</td>
+              <td>0,00 € (comida de casa).</td>
+              <td>Espacio idóneo para grupos de 25 alumnos: bancos, sombra, fuentes potables y aseos públicos cercanos. Delimitar perímetro de descanso y revisar recogida de residuos al terminar.</td>
+            </tr>
+            <tr>
+              <td>13:45-15:15</td>
+              <td>Ruta patrimonial gamificada a pie (2,3 km con paradas cortas de 5-8 min y retos de observación por equipos de 5 alumnos).</td>
+              <td>Retiro → Plaza de Cibeles → C/ de Alcalá → Puerta del Sol → Plaza Mayor → Plaza de la Villa → regreso a Puerta del Sol.</td>
+              <td>0,00 €</td>
+              <td>Ritmo dinámico para adolescentes: combina urbanismo borbónico y Madrid de los Austrias (Torre de los Lujanes, Casa de la Panadería, Kilómetro Cero). Realizar pausa técnica de agua/aseos antes de salir del Retiro.</td>
+            </tr>
+            <tr>
+              <td>15:15-15:30</td>
+              <td>Acceso a estación, recuento y espera en andén.</td>
+              <td>Estación de Cercanías Sol (andén Línea C-3 dirección Aranjuez).</td>
+              <td>2,60 € (vuelta 3 zonas). (0,00 € con Abono Joven)</td>
+              <td>Acceso cómodo desde la misma Puerta del Sol. Validar billetes en bloque y agrupar a los 25 alumnos en zona media del andén. Sin transbordos en el regreso.</td>
+            </tr>
+            <tr>
+              <td>15:30-15:56</td>
+              <td>Trayecto directo en Cercanías Línea C-3 (sentido Aranjuez).</td>
+              <td>Estación Sol → Estación de Cercanías Pinto.</td>
+              <td>Incluido en billete anterior.</td>
+              <td>26 min directos hasta Pinto; aprovechar los últimos 5 min para recoger pertenencias y preparar la bajada ordenada.</td>
+            </tr>
+            <tr>
+              <td>15:56-16:15</td>
+              <td>Desplazamiento a pie de regreso al centro y cierre de la actividad.</td>
+              <td>Estación de Cercanías Pinto → IES Calderón de la Barca.</td>
+              <td>0,00 €</td>
+              <td>19 min de margen para la marcha de vuelta con el grupo ya cansado. Recuento final y entrega o salida autorizada del alumnado en la puerta del instituto.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>3. Resumen de viabilidad</h3>
+        <p><strong>Desglose del coste estimado por alumno</strong></p>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 56%;">Concepto</th>
+              <th style="width: 22%;">Sin Abono Transporte Joven</th>
+              <th style="width: 22%;">Con Abono Transporte Joven</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Cercanías Madrid (ida y vuelta, 3 zonas: B2-A)</td>
+              <td>5,20 €</td>
+              <td>0,00 €</td>
+            </tr>
+            <tr>
+              <td>Tarjeta soporte Renfe &amp; Tú (solo si no tienen tarjeta previa)</td>
+              <td>0,50 €</td>
+              <td>0,00 €</td>
+            </tr>
+            <tr>
+              <td>Entrada al Museo Arqueológico Nacional (tarifa grupo escolar)</td>
+              <td>0,00 €</td>
+              <td>0,00 €</td>
+            </tr>
+            <tr>
+              <td>Espacios patrimoniales (El Retiro, Paisaje de la Luz, Austrias)</td>
+              <td>0,00 €</td>
+              <td>0,00 €</td>
+            </tr>
+            <tr class="total-row">
+              <td>Total escenario base (visita conducida por docentes)</td>
+              <td>5,20 € - 5,70 €</td>
+              <td>0,00 €</td>
+            </tr>
+            <tr class="total-row">
+              <td>Total escenario opcional (añadiendo radioguías/guía externo ~4 €)</td>
+              <td>9,20 € - 9,70 €</td>
+              <td>4,00 €</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>En todos los supuestos el coste queda muy por debajo del límite máximo de 15 € por alumno (ahorro mínimo superior a 5 € incluso contratando apoyo de radioguías y sin Abono Joven).</p>
+
+        <h4>Reservas y gestiones imprescindibles previas a la salida</h4>
+        <ol>
+          <li><strong>Reserva de grupo escolar en el MAN (con 3-4 semanas de antelación):</strong> Tramitar la reserva gratuita en la plataforma oficial de grupos del Museo Arqueológico Nacional indicando 25 alumnos + 2 docentes, y confirmar la disponibilidad de consigna de grupos y la normativa de subgrupos/radioguías vigente para esa fecha.</li>
+          <li><strong>Censo de Abonos Transporte Joven (1 semana antes):</strong> Verificar exactamente cuántos alumnos poseen Abono Joven en vigor (cargado y operativo) y cuántos necesitan billete sencillo de 3 zonas y tarjeta soporte Renfe &amp; Tú, para llevar el importe exacto preparado o precomprar los títulos el día anterior.</li>
+          <li><strong>Documentación y normativa del centro:</strong> Aprobación de la actividad en el departamento/dirección, recogida de autorizaciones firmadas por las familias, fotocopia de tarjeta sanitaria, registro de alergias o medicación y confirmación de un mínimo de 2 docentes acompañantes.</li>
+          <li><strong>Preparación didáctica y logística de lluvia:</strong> Imprimir el dossier o fichas de la gymkhana por equipos (5 copias por equipo) y comprobar la previsión meteorológica 72 horas antes; en caso de lluvia intensa, sustituir la comida en El Retiro por una reorganización de horario con visita vespertina cubierta (p. ej., CentroCentro en Cibeles o Museo de Historia de Madrid, ambos gratuitos) o adelantar el regreso tras el MAN.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- APARTADO 4 -->
+    <section>
+      <h2 class="section-title">4. Otro asistente. Ejecutad vuestro mejor prompt en un segundo asistente en la nube, distinto del primero.</h2>
+      <p>Conversación en ChatGPT: <a href="https://chatgpt.com/share/6b254c70-74c8-83eb-9932-e47a60b54ca7" target="_blank" rel="noopener">https://chatgpt.com/share/6b254c70-74c8-83eb-9932-e47a60b54ca7</a></p>
+    </section>
+
+    <!-- APARTADO 5 -->
+    <section>
+      <h2 class="section-title">5. Rúbrica. Cuatro criterios vuestros y la tabla de puntuaciones de las cuatro respuestas (prompt débil, prompt estructurado, prompt del meta-prompt y ese mismo prompt en el otro asistente), como en el ejemplo.</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Respuesta</th>
+            <th>Adaptada a nuestros datos</th>
+            <th>Cumple las restricciones</th>
+            <th>Formato pedido</th>
+            <th>Cifras coherentes</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Prompt débil (Gemini)</td>
+            <td>1</td>
+            <td>1</td>
+            <td>1</td>
+            <td>No dado</td>
+            <td>3</td>
+          </tr>
+          <tr>
+            <td>Estructurado (Gemini)</td>
+            <td>5</td>
+            <td>5</td>
+            <td>5</td>
+            <td>5</td>
+            <td>20</td>
+          </tr>
+          <tr>
+            <td>Meta-prompt (Gemini)</td>
+            <td>4</td>
+            <td>4</td>
+            <td>5</td>
+            <td>5</td>
+            <td>18</td>
+          </tr>
+          <tr>
+            <td>Meta-prompt (ChatGPT)</td>
+            <td>5</td>
+            <td>5</td>
+            <td>5</td>
+            <td>5</td>
+            <td>20</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- APARTADO 6 -->
+    <section>
+      <h2 class="section-title">6. Verificación. Tres afirmaciones concretas comprobadas, al menos dos en una fuente externa fiable (indicad el enlace).</h2>
+
+      <h3>1. Conexión en transporte público desde Pinto con Madrid histórico y Aranjuez</h3>
+      <p><strong>Afirmación del documento:</strong> El prompt plantea Madrid histórico/museos y Aranjuez como destinos histórico-patrimoniales accesibles en el día desde Pinto mediante transporte público (Cercanías).</p>
+      <p><strong>Verificación:</strong> Comprobada. La estación de Pinto pertenece a la línea C-3 de Cercanías Madrid (Aranjuez - Atocha - Sol - Chamartín), que ofrece conexión directa y sin trasbordos tanto con el centro histórico de Madrid (estaciones de Atocha y Sol, en unos 20-25 minutos) como con Aranjuez (en unos 20-25 minutos). Ambos destinos resultan plenamente viables para una excursión escolar de una sola jornada.</p>
+      <p><strong>Fuente externa fiable:</strong> Renfe - Cercanías Madrid (<a href="https://www.renfe.com/es/es/cercanias/cercanias-madrid" target="_blank" rel="noopener">https://www.renfe.com/es/es/cercanias/cercanias-madrid</a>).</p>
+
+      <h3>2. Aplicabilidad del Abono Transporte Joven al alumnado de ESO (12 a 16 años)</h3>
+      <p><strong>Afirmación del documento:</strong> El prompt solicita indicar cómo varía el coste del transporte dentro del presupuesto máximo de 15 € si el alumnado de ESO (entre 12 y 16 años) dispone del Abono Transporte Joven en la Comunidad de Madrid.</p>
+      <p><strong>Verificación:</strong> Comprobada. El Abono Transporte Joven del Consorcio Regional de Transportes de Madrid (CRTM) está dirigido a menores de 26 años —abarcando toda la etapa de la ESO— y permite realizar viajes ilimitados en la red de transporte público en todas las zonas tarifarias de la Comunidad de Madrid (incluidas la zona B2 de Pinto, la zona A de Madrid y la zona C1 de Aranjuez). Para los estudiantes que ya lo tengan activo, el desplazamiento de la excursión tiene un coste adicional de 0 €.</p>
+      <p><strong>Fuente externa fiable:</strong> Consorcio Regional de Transportes de Madrid - CRTM (<a href="https://www.crtm.es" target="_blank" rel="noopener">https://www.crtm.es</a>).</p>
+
+      <h3>3. Gratuidad de entrada y reserva previa obligatoria para grupos escolares en museos</h3>
+      <p><strong>Afirmación del documento:</strong> El prompt pide priorizar entradas gratuitas para grupos educativos y tener en cuenta la necesidad de reserva previa para un grupo de 25 alumnos de 12 a 16 años.</p>
+      <p><strong>Verificación:</strong> Comprobada. En los principales museos estatales de Madrid —como el Museo Nacional del Prado o el Museo Arqueológico Nacional—, el acceso es gratuito para menores de 18 años y grupos escolares de centros docentes. No obstante, el acceso en grupo exige obligatoriamente tramitar una reserva previa con antelación y ajustarse a los cupos máximos establecidos por grupo (habitualmente en torno a 25-30 personas), por lo que la previsión logística recogida en el prompt es correcta y necesaria.</p>
+      <p><strong>Fuentes externas fiables:</strong> Museo Nacional del Prado (<a href="https://www.museodelprado.es" target="_blank" rel="noopener">https://www.museodelprado.es</a>) y Museo Arqueológico Nacional (<a href="https://www.man.es" target="_blank" rel="noopener">https://www.man.es</a>).</p>
+    </section>
+
+    <!-- APARTADO 7 -->
+    <section>
+      <h2 class="section-title">7. La comprobación de vuestro grupo. Haced la comprobación especial que indica vuestra tarjeta. (comprobad en la web real de la compañía de transporte los horarios y precios que propuso la IA.)</h2>
+
+      <p>Para comprobar si la excursión propuesta por la IA es correcta, hemos revisado la información sobre los horarios, las líneas de Cercanías y los precios en las páginas oficiales de Renfe y del Consorcio Regional de Transportes de Madrid.</p>
+
+      <h3>Comprobación de los precios</h3>
+      <p>La IA indicaba que el billete de Cercanías de Pinto a Madrid costaba 2,60 € por trayecto, al tratarse de un recorrido de tres zonas. Sin embargo, al consultar las tarifas oficiales de Renfe, hemos comprobado que el precio de un billete de tres zonas es de 1,85 €, mientras que el de cuatro zonas es de 2,60 €.</p>
+      <p>Por tanto, el precio indicado por la IA no es correcto. El coste de ida y vuelta sería de 3,70 € por alumno, sin contar los posibles gastos de la tarjeta de soporte.</p>
+
+      <h3>Comprobación de las líneas de tren</h3>
+      <p>La IA propone utilizar la línea C-3 para ir desde Pinto hasta Madrid-Atocha. Hemos comprobado que esta información es correcta, ya que Pinto pertenece a dicha línea.</p>
+      <p>Para regresar, la propuesta indica salir desde la estación de Sol y coger de nuevo la línea C-3 en dirección a Pinto. También es correcto, puesto que Sol tiene conexión con esta línea.</p>
+      <p>En cuanto al desplazamiento desde Atocha hasta Recoletos, también es posible realizarlo utilizando otras líneas de Cercanías. Recoletos tiene conexión con las líneas C-1, C-2, C-7, C-8 y C-10.</p>
+
+      <h3>Comprobación del Abono Transporte Joven</h3>
+      <p>La IA también indicaba que los alumnos que tuvieran el Abono Transporte Joven podrían realizar el trayecto gratuitamente. Al consultar la información oficial, hemos comprobado que en 2026 este abono cuesta 10 € al mes y está dirigido a personas de entre 15 y 25 años. Además, los menores de 15 años cuentan con transporte público gratuito en la Comunidad de Madrid. Por este motivo, no todos los alumnos de nuestro grupo necesitarían el Abono Joven, ya que tenemos estudiantes de entre 12 y 16 años.</p>
+
+      <h3>Comprobación de los horarios</h3>
+      <p>La propuesta de la IA establece la salida de Pinto a las 09:20 y la vuelta desde Sol a las 15:30. Sin embargo, no podemos asegurar que esos trenes concretos estén disponibles sin conocer el día exacto de la excursión. Por ello, sería necesario consultar los horarios de Renfe antes de realizar el viaje.</p>
+
+      <h3>Conclusión</h3>
+      <p>Después de realizar la comprobación, podemos decir que la excursión propuesta por la IA es viable, pero contiene algunos errores que habría que corregir. El principal fallo está en el precio del transporte, ya que el billete de tres zonas cuesta 1,85 € por trayecto y no 2,60 €. También hay que tener en cuenta la gratuidad del transporte para los menores de 15 años y las condiciones del Abono Joven.</p>
+      <p>Por otro lado, hemos comprobado que la línea C-3 conecta Pinto con Madrid y que los desplazamientos propuestos entre las estaciones son posibles. Lo único que quedaría pendiente sería confirmar los horarios exactos de los trenes cuando tengamos la fecha definitiva de la excursión.</p>
+
+      <p><strong>Páginas oficiales consultadas:</strong></p>
+      <ul>
+        <li>Renfe: <a href="https://www.renfe.com/es/es/cercanias/cercanias-madrid" target="_blank" rel="noopener">https://www.renfe.com/es/es/cercanias/cercanias-madrid</a></li>
+        <li>Consorcio Regional de Transportes de Madrid: <a href="https://www.crtm.es/" target="_blank" rel="noopener">https://www.crtm.es/</a></li>
+      </ul>
+    </section>
+
+  </main>
+
+</body>
+</html>
