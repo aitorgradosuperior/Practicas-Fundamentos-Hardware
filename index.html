@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Práctica 14 · Tu laboratorio de IA local — Grupo 08</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1e4e79;
+      --primary-light: #e8f0f7;
+      --accent: #1f8a70;
+      --accent-light: #e6f4f0;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    /* Header / Hero */
+    header.hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e4e79 65%, #1f8a70 100%);
+      color: #fff;
+      padding: 3.5rem 1.5rem 2.75rem;
+    }
+    .hero-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .hero h1 {
+      margin: 0 0 0.6rem;
+      font-size: clamp(1.9rem, 4vw, 2.7rem);
+      line-height: 1.15;
+      font-weight: 800;
+    }
+    .hero p.subtitle {
+      margin: 0 0 1.5rem;
+      max-width: 720px;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 1.05rem;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1.25rem;
+    }
+    .meta-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+    }
+    .meta-card span {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.72);
+      margin-bottom: 0.15rem;
+    }
+    .meta-card strong {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* Sticky Nav */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .toc-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .toc-inner::-webkit-scrollbar { display: none; }
+    .toc a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1020px;
+      margin: 2rem auto 4rem;
+      padding: 0 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 4rem;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--primary-light);
+    }
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: var(--ink);
+    }
+
+    p { margin: 0 0 1rem; color: #1e293b; }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-light);
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.25rem 0;
+      font-size: 0.95rem;
+    }
+    .callout.teal {
+      border-left-color: var(--accent);
+      background: var(--accent-light);
+    }
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-bg);
+    }
+    .callout strong { color: var(--ink); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.25rem 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 0.75rem 0.95rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+    tr.row-mean td {
+      background: var(--primary-light) !important;
+      font-weight: 700;
+      color: var(--ink);
+      border-top: 2px solid var(--primary);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+
+    /* Figures / Screenshots (Full Width, Big & Crisp) */
+    figure {
+      margin: 1.5rem 0;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      cursor: zoom-in;
+      background: #fff;
+    }
+    figcaption {
+      margin-top: 0.55rem;
+      padding: 0 0.35rem 0.15rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    figcaption strong { color: var(--ink); }
+
+    /* Quote Cards for Sampling */
+    .story-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin: 1rem 0 0.75rem;
+      background: #fcfdff;
+    }
+    .story-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .story-tag {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.92rem;
+    }
+    .story-stats {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .story-text {
+      margin: 0;
+      font-style: italic;
+      color: #0f172a;
+      white-space: pre-line;
+    }
+
+    /* Code block */
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem 1.2rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      margin: 1rem 0;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* Final Analysis Box */
+    .analysis-card {
+      background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 1.75rem;
+    }
+    .word-count {
+      display: inline-block;
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--primary-light);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    /* Lightbox modal */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(15, 23, 42, 0.9);
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem 3rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      section.card { padding: 1.35rem 1.1rem; }
+      header.hero { padding: 2.5rem 1.1rem 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="badge-row">
+        <span class="badge">Módulo 14 · IA en tu ordenador</span>
+        <span class="badge">Grupo 08</span>
+        <span class="badge">LM Studio 0.4.28</span>
+      </div>
+      <h1>Práctica 14: Tu laboratorio de IA local</h1>
+      <p class="subtitle">
+        Evaluación de rendimiento real, gestión de memoria VRAM y caché KV, muestreo de texto, consulta de documentos locales, presets y salida estructurada JSON con <strong>Qwen3 8B (Q3_K_M y Q4_K_M)</strong>.
+      </p>
+      <div class="meta-grid">
+        <div class="meta-card">
+          <span>Equipo de pruebas</span>
+          <strong>Ryzen 5 5500 · RTX 5060 Ti</strong>
+        </div>
+        <div class="meta-card">
+          <span>Memoria del sistema</span>
+          <strong>31,80 GB RAM · 15,90 GB VRAM</strong>
+        </div>
+        <div class="meta-card">
+          <span>Pareja de modelos</span>
+          <strong>Qwen3 8B (Q3_K_M vs Q4_K_M)</strong>
+        </div>
+        <div class="meta-card">
+          <span>Objeto del cuento</span>
+          <strong>Un espejo empañado</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Índice de apartados">
+    <div class="toc-inner">
+      <a href="#hardware">1. Hardware</a>
+      <a href="#carga">2. Carga y memoria</a>
+      <a href="#benchmark">3. Benchmark</a>
+      <a href="#muestreo">4. Muestreo</a>
+      <a href="#documento">5. Documento</a>
+      <a href="#preset">6. Preset</a>
+      <a href="#experimento">7. Experimento JSON</a>
+      <a href="#analisis">Análisis final</a>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- 1. HARDWARE -->
+    <section id="hardware" class="card">
+      <div class="sec-head">
+        <span class="sec-num">1</span>
+        <h2>Hardware del equipo de pruebas</h2>
+      </div>
+      <p>
+        Todas las mediciones de esta práctica se han ejecutado en local utilizando <strong>LM Studio 0.4.28</strong> sobre Windows 11. El equipo cuenta con una GPU dedicada <strong>NVIDIA GeForce RTX 5060 Ti</strong> con soporte CUDA y <strong>15,90 GB de VRAM</strong>, lo que permite cargar completamente en tarjeta gráfica las 36 capas de los modelos Qwen3 8B cuantizados sin necesidad de volcar pesos a la memoria RAM del sistema.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Componente</th>
+              <th>Especificación detectada en LM Studio</th>
+              <th>Relevancia para IA local</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Procesador (CPU)</strong></td>
+              <td>AMD Ryzen 5 5500 (x86_64, AVX, AVX2)</td>
+              <td>Compatible con instrucciones vectoriales AVX2 para gestión del entorno y carga de modelos.</td>
+            </tr>
+            <tr>
+              <td><strong>Memoria RAM</strong></td>
+              <td>31,80 GB</td>
+              <td>Margen amplio para el sistema operativo, lectura de documentos y posible <em>offload</em> si un modelo superase la VRAM.</td>
+            </tr>
+            <tr>
+              <td><strong>Tarjeta gráfica (GPU)</strong></td>
+              <td>NVIDIA GeForce RTX 5060 Ti (CUDA, deviceId: 0)</td>
+              <td>Acelera la inferencia y mantiene <em>Offload KV Cache to GPU Memory</em> activado para reducir latencia.</td>
+            </tr>
+            <tr>
+              <td><strong>Memoria de vídeo (VRAM)</strong></td>
+              <td>15,90 GB dedicados</td>
+              <td>Suficiente para alojar Qwen3 8B completo (tanto en Q3_K_M como en Q4_K_M) dejando más de 10 GB libres.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <figure>
+        <img src="img/01_hardware.png" alt="Captura de Ajustes Hardware en LM Studio" loading="lazy" />
+        <figcaption><strong>Figura 1.1.</strong> Panel <em>Settings → Hardware</em> en LM Studio 0.4.28 mostrando CPU, RAM, VRAM y configuración CUDA de la RTX 5060 Ti. (Haz clic en cualquier imagen para ampliarla.)</figcaption>
+      </figure>
+    </section>
+
+    <!-- 2. CARGA -->
+    <section id="carga" class="card">
+      <div class="sec-head">
+        <span class="sec-num">2</span>
+        <h2>Memoria estimada al cargar y explicación de la caché KV</h2>
+      </div>
+      <p>
+        En este apartado analizamos la memoria VRAM estimada por LM Studio al cargar ambos modelos en formato <strong>GGUF</strong> con <em>GPU Offload</em> completo (36/36 capas en la RTX 5060 Ti) para un contexto base de <strong>4 096 tokens</strong>. Además, al tratarse de modelos GGUF (y no MLX de Apple Silicon), LM Studio sí reserva y muestra la memoria estimada antes de pulsar <em>Load Model</em>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Modelo (formato GGUF)</th>
+              <th>Tamaño en disco</th>
+              <th>VRAM estimada (4 096 tokens)</th>
+              <th>VRAM libre en RTX 5060 Ti</th>
+              <th>% de VRAM usada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Qwen3 8B Q3_K_M</strong></td>
+              <td>3,84 GB</td>
+              <td>4,32 GB</td>
+              <td>11,58 GB libres</td>
+              <td>27,2 %</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen3 8B Q4_K_M</strong></td>
+              <td>—</td>
+              <td>5,21 GB</td>
+              <td>10,69 GB libres</td>
+              <td>32,8 %</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>¿Por qué cambia la memoria al aumentar la longitud de contexto (4 096 → 32 768 tokens)?</strong><br />
+        El tamaño del archivo del modelo en disco contiene únicamente los <em>pesos</em> de la red neuronal, que son fijos. Cuando se carga el modelo en VRAM, LM Studio tiene que reservar además espacio para la <strong>caché KV (Key-Value)</strong>, que almacena la representación interna de todos los tokens previos de la conversación para no recalcularlos en cada palabra nueva.<br /><br />
+        Por eso, en Q3_K_M el modelo pesa <strong>3,84 GB</strong> en disco pero ocupa <strong>4,32 GB</strong> al cargarse con 4 096 tokens (+0,48 GB de caché KV y <em>overhead</em> de ejecución). Si se amplía el <em>Context Length</em> de 4 096 a 32 768 tokens (8 veces más ventana), la memoria estimada <strong>crece de forma lineal</strong> respecto al número de tokens porque la caché KV debe guardar ocho veces más claves y valores. Aun así, en Qwen3 (8B), el impacto es asumible para una GPU de 15,90 GB gracias a que su arquitectura usa atención agrupada (GQA), que reduce significativamente el tamaño de la caché KV frente a modelos antiguos.
+      </div>
+
+      <figure>
+        <img src="img/02_vram_usage.png" alt="Gráfica de uso de VRAM en RTX 5060 Ti" loading="lazy" />
+        <figcaption><strong>Figura 2.1.</strong> Proporción de VRAM estimada ocupada a 4 096 tokens frente al límite de 15,90 GB de la NVIDIA GeForce RTX 5060 Ti.</figcaption>
+      </figure>
+
+      <figure>
+        <img src="img/02_ficha_q3_k_m.png" alt="Ficha del modelo Qwen3 8B Q3_K_M en LM Studio" loading="lazy" />
+        <figcaption><strong>Figura 2.2.</strong> Ficha del modelo <em>Qwen3 8B Q3_K_M</em> (bartowski, formato GGUF) mostrando un peso en disco de 3,84 GB.</figcaption>
+      </figure>
+
+      <figure>
+        <img src="img/02_carga_q3_k_m.png" alt="Carga de Qwen3 8B Q3_K_M con 4096 tokens" loading="lazy" />
+        <figcaption><strong>Figura 2.3.</strong> Ventana de carga de <em>Qwen3 8B Q3_K_M</em> con Context Length = 4 096 tokens y GPU Offload = 36 capas: <strong>4,32 GB</strong> estimados en GPU.</figcaption>
+      </figure>
+
+      <figure>
+        <img src="img/02_carga_q4_k_m.png" alt="Carga de Qwen3 8B Q4_K_M con 4096 tokens" loading="lazy" />
+        <figcaption><strong>Figura 2.4.</strong> Ventana de carga de <em>Qwen3 8B Q4_K_M</em> con Context Length = 4 096 tokens y GPU Offload = 36 capas: <strong>5,21 GB</strong> estimados en GPU.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 3. BENCHMARK -->
+    <section id="benchmark" class="card">
+      <div class="sec-head">
+        <span class="sec-num">3</span>
+        <h2>Benchmark de rendimiento (media de 3 ejecuciones)</h2>
+      </div>
+      <p>
+        Se ejecutaron las cinco preguntas estándar del material tres veces cada una con ambos modelos, configurando <strong>temperatura 0</strong> y el modo <strong>Think desactivado</strong>. A continuación se recogen las medias obtenidas para el tiempo hasta el primer token (TTFT) y la velocidad de generación (tokens por segundo).
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pregunta del benchmark</th>
+              <th>Q3_K_M · 1.<sup>er</sup> token</th>
+              <th>Q3_K_M · tok/s</th>
+              <th>Q4_K_M · 1.<sup>er</sup> token</th>
+              <th>Q4_K_M · tok/s</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1. Fotosíntesis</td>
+              <td>0,10 s</td>
+              <td>86,69</td>
+              <td>0,27 s</td>
+              <td>80,27</td>
+            </tr>
+            <tr>
+              <td>2. Cinco consejos</td>
+              <td>0,28 s</td>
+              <td>84,45</td>
+              <td>0,23 s</td>
+              <td>79,16</td>
+            </tr>
+            <tr>
+              <td>3. Traducción</td>
+              <td>0,16 s</td>
+              <td>79,86</td>
+              <td>0,08 s</td>
+              <td>70,79</td>
+            </tr>
+            <tr>
+              <td>4. Tren</td>
+              <td>0,03 s</td>
+              <td>81,19</td>
+              <td>0,04 s</td>
+              <td>75,29</td>
+            </tr>
+            <tr>
+              <td>5. Poema</td>
+              <td>0,13 s</td>
+              <td>73,66</td>
+              <td>0,08 s</td>
+              <td>71,77</td>
+            </tr>
+            <tr class="row-mean">
+              <td>Media global</td>
+              <td>0,14 s</td>
+              <td>81,17</td>
+              <td>0,14 s</td>
+              <td>75,46</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <img src="img/03_benchmark_hd.png" alt="Gráfica comparativa de velocidad y tiempo hasta el primer token" loading="lazy" />
+        <figcaption><strong>Figura 3.1.</strong> Comparativa entre <em>Qwen3 8B Q3_K_M</em> y <em>Q4_K_M</em>: velocidad de generación (tok/s, izquierda) y tiempo hasta el primer token (ms, derecha), incluyendo la media global.</figcaption>
+      </figure>
+
+      <p>
+        <strong>Lectura de resultados:</strong> En la velocidad de generación, <strong>Q3_K_M es de media un 7,6 % más rápido</strong> que Q4_K_M (81,17 frente a 75,46 tok/s; +5,71 tok/s), porque al usar pesos cuantizados a 3 bits lee menos bytes de VRAM por cada token generado. En el tiempo hasta el primer token ambos empatan en una media excelente de <strong>0,14 s (140 ms)</strong>; las variaciones puntuales entre preguntas (de 0,03 s a 0,28 s) responden al calentamiento inicial del modelo en GPU y a la longitud del prompt.
+      </p>
+    </section>
+
+    <!-- 4. MUESTREO -->
+    <section id="muestreo" class="card">
+      <div class="sec-head">
+        <span class="sec-num">4</span>
+        <h2>Muestreo creativo: «un espejo empañado»</h2>
+      </div>
+      <p>
+        Utilizando el primer modelo de la pareja (<strong>Qwen3 8B Q3_K_M</strong>), se probó cómo afectan los parámetros de muestreo —<strong>Temperature</strong> y <strong>Top K Sampling</strong>— al generar cuatro variantes sobre el objeto asignado al Grupo 08: <em>un espejo empañado</em>.
+      </p>
+
+      <div class="story-box">
+        <div class="story-header">
+          <span class="story-tag">1) Temperatura 0,2 (baja aleatoriedad)</span>
+          <span class="story-stats">82,20 tok/s · 46 tokens · 1,25 s</span>
+        </div>
+        <p class="story-text">«Un espejo empañado
+refleja un mundo borroso y distante,
+como si la realidad se hubiera desvanecido
+en una bruma de sueños y recuerdos.»</p>
+      </div>
+      <figure>
+        <img src="img/04_muestreo_t02.png" alt="Muestreo con Temperatura 0.2" loading="lazy" />
+        <figcaption><strong>Figura 4.1.</strong> Prueba de muestreo con <em>Temperature = 0.2</em>.</figcaption>
+      </figure>
+
+      <div class="story-box">
+        <div class="story-header">
+          <span class="story-tag">2) Temperatura 1,0 (equilibrio creativo)</span>
+          <span class="story-stats">80,72 tok/s · 43 tokens · 0,28 s</span>
+        </div>
+        <p class="story-text">«Un espejo empañado
+guarda secretos que el sol no alcanza,
+su superficie temblorosa refleja
+una realidad distorsionada y misteriosa.»</p>
+      </div>
+      <figure>
+        <img src="img/04_muestreo_t10.png" alt="Muestreo con Temperatura 1.0" loading="lazy" />
+        <figcaption><strong>Figura 4.2.</strong> Prueba de muestreo con <em>Temperature = 1</em>.</figcaption>
+      </figure>
+
+      <div class="story-box">
+        <div class="story-header">
+          <span class="story-tag">3) Temperatura 1,6 (alta creatividad / dispersión)</span>
+          <span class="story-stats">81,16 tok/s · 46 tokens · 0,26 s</span>
+        </div>
+        <p class="story-text">«Un espejo empañado
+oscurece la mirada del tiempo,
+reflejando sombras de lo que ya no está,
+y el mundo se desvanece en su bruma.»</p>
+      </div>
+      <figure>
+        <img src="img/04_muestreo_t16.png" alt="Muestreo con Temperatura 1.6" loading="lazy" />
+        <figcaption><strong>Figura 4.3.</strong> Prueba de muestreo con <em>Temperature = 1.6</em>.</figcaption>
+      </figure>
+
+      <div class="story-box">
+        <div class="story-header">
+          <span class="story-tag">4) Temperatura 1,6 + Top K 1 (determinista)</span>
+          <span class="story-stats">81,20 tok/s · 39 tokens · 0,23 s</span>
+        </div>
+        <p class="story-text">«Un espejo empañado
+guarda los secretos del alma,
+su superficie borrosa y fría
+refleja lo que el corazón no quiere ver.»</p>
+      </div>
+      <figure>
+        <img src="img/04_muestreo_t16_topk1.png" alt="Muestreo con Temperatura 1.6 y Top K 1" loading="lazy" />
+        <figcaption><strong>Figura 4.4.</strong> Prueba de muestreo con <em>Temperature = 1.6</em> y <em>Top K = 1</em> en el panel de Sampling.</figcaption>
+      </figure>
+
+      <div class="callout teal">
+        <strong>¿Cómo influyen la temperatura y Top K?</strong><br />
+        Al subir la <strong>temperatura</strong> de 0,2 a 1,6 se aplana la distribución de probabilidades de los tokens: el modelo pasa de elegir expresiones muy previsibles («borroso y distante») a metáforas más literarias e inesperadas («oscurece la mirada del tiempo»). Sin embargo, al activar <strong>Top K = 1</strong>, el modelo queda obligado a elegir siempre el único token más probable (<em>greedy decoding</em>), anulando en la práctica la aleatoriedad de la temperatura y volviéndose completamente determinista.
+      </div>
+    </section>
+
+    <!-- 5. DOCUMENTO -->
+    <section id="documento" class="card">
+      <div class="sec-head">
+        <span class="sec-num">5</span>
+        <h2>Consulta de documento: Reglamento del Planetario</h2>
+      </div>
+      <p>
+        Se adjuntó el archivo <code>reglamento-planetario.txt</code> directamente en el chat de LM Studio. Como el documento es breve, LM Studio aplicó la estrategia <strong><code>inject-full-content</code></strong>, inyectando el texto completo en el contexto para que el modelo pudiera responder en base a sus artículos.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pregunta realizada</th>
+              <th>Respuesta de Qwen3 8B</th>
+              <th>Comprobación en el reglamento</th>
+              <th>Evaluación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>(a)</strong> ¿Puede ir un grupo escolar el 1 de enero?</td>
+              <td>«No puede ir un grupo escolar el 1 de enero. El Planetario está cerrado ese día según el Reglamento.»</td>
+              <td><strong>Art. 1:</strong> Permanece cerrado los lunes, el <strong>1 de enero</strong>, el 24 de junio y el 25 de diciembre.</td>
+              <td><span class="pill ok">Correcta</span></td>
+            </tr>
+            <tr>
+              <td><strong>(b)</strong> ¿Cuánto pagan una persona de 70 años y su nieto de 12?</td>
+              <td>«Una persona de 70 años paga 3,90 € (tarifa reducida) y su nieto de 12 años también paga 3,90 €, ya que es menor de 14 años.»</td>
+              <td><strong>Art. 3:</strong> Reducida (menores de 14 y mayores de 65): <strong>3,90 €</strong>. Falta sumar el total (<strong>7,80 €</strong>).</td>
+              <td><span class="pill warn">A medias</span></td>
+            </tr>
+            <tr>
+              <td><strong>(c)</strong> ¿A qué hora termina la sesión «El cielo de los íberos»?</td>
+              <td>«La sesión termina a las <strong>13:00 h</strong>, ya que empieza a las 13:00 h y cada sesión dura 42 minutos.»</td>
+              <td><strong>Art. 2:</strong> Empieza a las 13:00 h y dura 42 min. Termina a las <strong>13:42 h</strong>. El modelo no sumó la duración.</td>
+              <td><span class="pill warn">Incorrecta</span></td>
+            </tr>
+            <tr>
+              <td><strong>(d)</strong> ¿Qué se hace con los objetos perdidos? <em>(extra)</em></td>
+              <td>«Los objetos perdidos se guardan en la taquilla durante 30 días. Pasado ese plazo, se entregan al Ayuntamiento.»</td>
+              <td><strong>Art. 8:</strong> Se guardan <strong>30 días</strong> en taquilla y luego se entregan al Ayuntamiento.</td>
+              <td><span class="pill ok">Correcta</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <img src="img/05_documento_planetario.png" alt="Consulta al reglamento del planetario en LM Studio" loading="lazy" />
+        <figcaption><strong>Figura 5.1.</strong> Respuestas del modelo tras adjuntar <code>reglamento-planetario.txt</code> (estrategia <em>inject-full-content</em>, 80,53 tok/s, 194 tokens, 0,41 s).</figcaption>
+      </figure>
+
+      <p>
+        <strong>Nota crítica sobre el apartado (c):</strong> Este caso demuestra por qué es imprescindible verificar las respuestas de un modelo local: aunque extrae con precisión los dos datos exactos del texto (<em>empieza a las 13:00 h</em> y <em>dura 42 minutos</em>), comete un fallo aritmético elemental al concluir que termina a las 13:00 h en vez de las 13:42 h.
+      </p>
+    </section>
+
+    <!-- 6. PRESET -->
+    <section id="preset" class="card">
+      <div class="sec-head">
+        <span class="sec-num">6</span>
+        <h2>Preset personalizado: «Recepcionista»</h2>
+      </div>
+      <p>
+        Para un caso de uso real de atención al cliente, se creó y guardó un preset llamado <strong>Recepcionista</strong> con una instrucción fija en el <em>System Prompt</em> (25 tokens) y temperatura <strong>0,8</strong>. De este modo, el modelo adopta automáticamente el rol y el cierre obligatorio en cualquier conversación sin tener que repetir las instrucciones.
+      </p>
+      <div class="callout">
+        <strong>System Prompt configurado:</strong><br />
+        <code>Eres un recepcionista de una tienda de perfumes. Siempre terminas con un "Muchas gracias"</code>
+      </div>
+      <p>
+        Al preguntar <em>«¿Cuánto cuesta esa perfume?»</em>, el modelo respondió en personaje solicitando el nombre o descripción del producto y cerró obligatoriamente con <em>«Muchas gracias.»</em> (78,66 tok/s, 219 tokens, 0,96 s).
+      </p>
+      <figure>
+        <img src="img/06_preset_recepcionista.png" alt="Preset Recepcionista en LM Studio" loading="lazy" />
+        <figcaption><strong>Figura 6.1.</strong> Configuración y prueba del preset <em>Recepcionista</em> en el panel derecho de LM Studio (Temperatura 0,8, System Prompt de 25 tokens).</figcaption>
+      </figure>
+    </section>
+
+    <!-- 7. EXPERIMENTO -->
+    <section id="experimento" class="card">
+      <div class="sec-head">
+        <span class="sec-num">7</span>
+        <h2>Experimento del Grupo 08: Structured Output (JSON)</h2>
+      </div>
+      <p>
+        El experimento asignado al Grupo 08 consistía en activar <strong>Structured Output</strong> en LM Studio definiendo un esquema JSON estricto con dos campos: <code>respuesta</code> (texto) y <code>seguro</code> (booleano <code>true</code>/<code>false</code>), y realizar consultas sobre el reglamento del planetario.
+      </p>
+
+      <pre><code>{
+  "respuesta": "No, no se permite la entrada una vez empezada la sesión. Según el Reglamento (Artículo 5), los visitantes deben llegar antes de que comience la sesión y no pueden entrar después.",
+  "seguro": true
+}</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pregunta realizada con JSON activo</th>
+              <th>Valor del campo <code>respuesta</code></th>
+              <th>Campo <code>seguro</code></th>
+              <th>¿Cumple esquema?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>¿Cuánto cuesta la entrada para un menor de 14 años?</td>
+              <td>«La entrada para un menor de 14 años cuesta 3,90 € (tarifa reducida).»</td>
+              <td><code>true</code></td>
+              <td><span class="pill ok">Sí</span></td>
+            </tr>
+            <tr>
+              <td>¿Puede entrar una persona a una sesión de cúpula cuando ya ha comenzado?</td>
+              <td>«No, no se permite la entrada una vez empezada la sesión. Según el Reglamento (Artículo 5)...»</td>
+              <td><code>true</code></td>
+              <td><span class="pill ok">Sí</span></td>
+            </tr>
+            <tr>
+              <td>¿Qué día de la semana es gratuita la entrada para todo el público?</td>
+              <td>«La entrada es gratuita el primer miércoles de cada mes.»</td>
+              <td><code>true</code></td>
+              <td><span class="pill ok">Sí</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <img src="img/07_json_1.png" alt="Experimento Structured Output JSON parte 1" loading="lazy" />
+        <figcaption><strong>Figura 7.1.</strong> Primera y segunda consulta con <em>Structured Output</em> activo (menor de 14 años y entrada tardía a la cúpula).</figcaption>
+      </figure>
+
+      <figure>
+        <img src="img/07_json_2.png" alt="Experimento Structured Output JSON parte 2" loading="lazy" />
+        <figcaption><strong>Figura 7.2.</strong> Segunda y tercera consulta en JSON (día gratuito: primer miércoles de cada mes; 73,68 tok/s, 141 tokens, 0,05 s).</figcaption>
+      </figure>
+
+      <p>
+        <strong>Conclusión del experimento:</strong> El modelo cumplió el esquema JSON en el <strong>100 % de las respuestas</strong>, sin añadir texto fuera de las llaves <code>{ }</code> y respetando exactamente los tipos de datos (cadena de texto y booleano). Esto resulta especialmente útil para integrar modelos locales en scripts de automatización o aplicaciones que necesiten leer la salida por programa.
+      </p>
+    </section>
+
+    <!-- ANÁLISIS FINAL -->
+    <section id="analisis" class="card">
+      <div class="sec-head">
+        <span class="sec-num">★</span>
+        <h2>Análisis final: ¿qué modelo elegiríamos para nuestro equipo?</h2>
+      </div>
+      <div class="analysis-card">
+        <p>
+          Para nuestro equipo (AMD Ryzen 5 5500, 31,80 GB de RAM y NVIDIA GeForce RTX 5060 Ti con 15,90 GB de VRAM), elegiríamos <strong>Qwen3 8B Q4_K_M</strong> como modelo principal para el día a día y reservaríamos <strong>Qwen3 8B Q3_K_M</strong> para tareas centradas exclusivamente en velocidad máxima o si necesitásemos ahorrar memoria de vídeo.
+        </p>
+        <p>
+          En nuestras pruebas a 4 096 tokens de contexto y temperatura 0, ambos modelos empataron en el tiempo medio hasta el primer token (<strong>0,14 s</strong>) y dejaron más de 10 GB de VRAM libres. Q3_K_M fue un <strong>7,6 % más rápido</strong> generando texto (<strong>81,17 frente a 75,46 tok/s</strong> de media) y consumió <strong>0,89 GB menos</strong> de VRAM (<strong>4,32 GB frente a 5,21 GB</strong>). Sin embargo, en la práctica esa diferencia de 5,71 tok/s resulta casi imperceptible al leer una respuesta en pantalla, y 5,21 GB siguen siendo solo el <strong>32,8 %</strong> de los 15,90 GB disponibles.
+        </p>
+        <p style="margin-bottom:0;">
+          Por tanto, al disponer de margen de VRAM de sobra, priorizaríamos <strong>Q4_K_M</strong> para tareas exigentes —como redacción técnica, traducción, consultas con documentos adjuntos y salida estructurada en JSON—, porque una cuantización menos agresiva conserva mejor la precisión de los pesos y reduce el riesgo de fallos en razonamiento o cálculos. Dejaríamos <strong>Q3_K_M</strong> únicamente para generación masiva de borradores rápidos, resúmenes breves o entornos donde se necesite maximizar el espacio libre para contextos muy largos.
+        </p>
+        <span class="word-count">Extensión: 223 palabras (máximo permitido: 250)</span>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    Práctica 14 · Tu laboratorio de IA local · <strong>Grupo 08</strong> · Documentación generada para GitHub Pages
+  </footer>
+
+  <div id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightbox-img" src="" alt="Vista ampliada" />
+  </div>
+
+  <script>
+    document.querySelectorAll('figure img').forEach(img => {
+      img.addEventListener('click', () => {
+        document.getElementById('lightbox-img').src = img.src;
+        document.getElementById('lightbox').classList.add('open');
+      });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+    });
+  </script>
+
+</body>
+</html>
